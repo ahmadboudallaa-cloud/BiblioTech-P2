@@ -28,6 +28,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: bibliotech_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    ports:
+      - "8083:80"
+    depends_on:
+      - db
 volumes:
   db_data:
