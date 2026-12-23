@@ -1,9 +1,7 @@
 
-USE bibliotech;
+USE mediatheque;
 
--- =========================================
--- 1. CATEGORIES
--- =========================================
+
 
 INSERT INTO categories (libelle, description) VALUES
 ('Roman', 'Romans classiques et contemporains'),
@@ -13,9 +11,6 @@ INSERT INTO categories (libelle, description) VALUES
 ('Developpement personnel', 'Livres de developpement personnel'),
 ('Economie', 'Economie, gestion et finance');
 
--- =========================================
--- 2. OUVRAGES
--- =========================================
 
 INSERT INTO ouvrages
 (titre, auteur, isbn, annee_publication, nbr_exemplaire)
@@ -33,9 +28,7 @@ VALUES
 ('Pere riche pere pauvre', 'Robert Kiyosaki', '9782892256448', 1997, 5),
 ('L economie pour les nuls', 'Michel Musolino', '9782412043660', 2018, 2);
 
--- =========================================
--- 3. ADHERENTS
--- =========================================
+
 
 INSERT INTO adherents
 (nom, prenom, email, tel, date_inscription, statut)
@@ -49,9 +42,6 @@ VALUES
 ('Chakir', 'Hamza', 'hamza.chakir@example.com', '0678901234', '2026-07-22', 'actif'),
 ('Mansouri', 'Sara', 'sara.mansouri@example.com', '0689012345', '2026-08-30', 'actif');
 
--- =========================================
--- 4. RELATION OUVRAGES - CATEGORIES
--- =========================================
 
 INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
 SELECT o.id, c.id_categorie
@@ -65,9 +55,7 @@ JOIN categories c ON
     OR (o.titre = 'Pere riche pere pauvre' AND c.libelle = 'Economie')
     OR (o.titre = 'L economie pour les nuls' AND c.libelle = 'Economie');
 
--- =========================================
--- 5. PRETS
--- =========================================
+
 
 INSERT INTO prets
 (id_adherent, id_ouvrage, date_sortie, date_retour_prevue, date_retour_reelle)
@@ -84,3 +72,10 @@ VALUES
 (4, 10, '2026-12-15', '2026-12-29', NULL),
 (2, 11, '2026-12-16', '2026-12-30', NULL),
 (8, 12, '2026-12-17', '2026-12-31', NULL);
+INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe)
+VALUES (
+    'Boudallaa',
+    'Ahmed',
+    'admin@gmail.com',
+    '$2a$12$Mfp0cZgM7FMxw..Mi9XjG.zae4T8BpBEvblDba6Xl8CHqu9yzridO'
+);
