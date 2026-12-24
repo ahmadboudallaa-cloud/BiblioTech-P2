@@ -43,19 +43,6 @@ VALUES
 ('Mansouri', 'Sara', 'sara.mansouri@example.com', '0689012345', '2026-08-30', 'actif');
 
 
-INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
-SELECT o.id, c.id_categorie
-FROM ouvrages o
-JOIN categories c ON
-    (o.titre IN ('Le Petit Prince', 'L Etranger', 'La Peste') AND c.libelle = 'Roman')
-    OR (o.titre IN ('Clean Code', 'JavaScript The Good Parts', 'PHP et MySQL') AND c.libelle = 'Informatique')
-    OR (o.titre = 'Une breve histoire du temps' AND c.libelle = 'Science')
-    OR (o.titre = 'Histoire du Maroc' AND c.libelle = 'Histoire')
-    OR (o.titre IN ('Les 7 habitudes', 'L art de la simplicite') AND c.libelle = 'Developpement personnel')
-    OR (o.titre = 'Pere riche pere pauvre' AND c.libelle = 'Economie')
-    OR (o.titre = 'L economie pour les nuls' AND c.libelle = 'Economie');
-
-
 
 INSERT INTO prets
 (id_adherent, id_ouvrage, date_sortie, date_retour_prevue, date_retour_reelle)
@@ -79,3 +66,22 @@ VALUES (
     'admin@gmail.com',
     '$2a$12$Mfp0cZgM7FMxw..Mi9XjG.zae4T8BpBEvblDba6Xl8CHqu9yzridO'
 );
+
+INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
+VALUES
+(1, 2),
+(2, 2),
+(2, 3),
+(3, 2),
+(3, 6),
+(4, 5),
+(4, 6),
+(5, 5),
+(5, 6),
+(6, 1),
+(7, 4),
+(8, 1),
+(8, 2),
+(9, 6),
+(10, 1),
+(11,3);
