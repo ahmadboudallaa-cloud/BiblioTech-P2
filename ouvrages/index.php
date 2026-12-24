@@ -12,6 +12,20 @@ $sql = "SELECT * FROM categories";
 $stmt = $conn->query($sql);
 $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+$ouvrageAModifier = null;
+
+if (isset($_GET['modifier'])) {
+
+    $id = $_GET['modifier'];
+
+    $sql = "SELECT * FROM ouvrages WHERE id = ?";
+
+    $stmt = $conn->prepare($sql);
+
+    $stmt->execute([$id]);
+
+    $ouvrageAModifier = $stmt->fetch(PDO::FETCH_ASSOC);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -21,7 +35,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $anneePublication = $_POST['annee_publication'];
     $nbrExemplaire = $_POST['nbr_exemplaire'];
 
-    $sql = "INSERT INTO ouvrages
+
+    if (isset($_POST['modifier'])) {
+
+    $id = $_POST['id'];
+
+    $sql = "UPDATE ouvrages
+            SET titre = ?, auteur = ?, isbn = ?,
+                annee_publication = ?, nbr_exemplaire = ?
+            WHERE id = ?";
+
+    $stmt = $conn->prepare($sql);
+
+    $stmt->execute([
+        $titre,
+        $auteur,
+        $isbn,
+        $anneePublication,
+        $nbrExemplaire,
+        $id
+    ]);
+
+
+       $sql = "DELETE FROM ouvrage_categorie WHERE id_ouvrage = ?";
+
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([$id]);
+
+    $categoriesSelectionnees = $_POST['categories'] ?? [];
+
+    $sql = "INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
+            VALUES (?, ?)";
+
+    $stmt = $conn->prepare($sql);
+
+    foreach ($categoriesSelectionnees as $idCategorie) {
+
+        $stmt->execute([$id, $idCategorie]);
+
+    }
+
+    header("Location: index.php");
+    exit;
+
+} else {
+
+ $sql = "INSERT INTO ouvrages
             (titre, auteur, isbn, annee_publication, nbr_exemplaire)
             VALUES (:titre, :auteur, :isbn, :anneePublication, :nbrExemplaire)";
 
@@ -55,6 +114,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     header("Location: index.php");
     exit;
+}
+
+   
 }
 
 
@@ -163,7 +225,10 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </div>
 
             <form action="index.php" method="POST">
-
+<?php if ($ouvrageAModifier): ?>
+    <input type="hidden" name="id"
+           value="<?= $ouvrageAModifier['id'] ?>">
+<?php endif; ?>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
                     <!-- Titre -->
@@ -173,6 +238,7 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </label>
 
                         <input type="text" id="titre" name="titre" required
+                        value="<?= htmlspecialchars($ouvrageAModifier['titre'] ?? '') ?>"
                                placeholder="Titre de l'ouvrage"
                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     </div>
@@ -184,6 +250,7 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </label>
 
                         <input type="text" id="auteur" name="auteur" required
+                        value="<?= htmlspecialchars($ouvrageAModifier['auteur'] ?? '') ?>"
                                placeholder="Nom de l'auteur"
                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     </div>
@@ -195,6 +262,7 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </label>
 
                         <input type="text" id="isbn" name="isbn" required
+                        value="<?= htmlspecialchars($ouvrageAModifier['isbn'] ?? '') ?>"
                                placeholder="ISBN de l'ouvrage"
                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     </div>
@@ -206,6 +274,7 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </label>
 
                         <input type="number" id="annee_publication" name="annee_publication"
+                        value="<?= htmlspecialchars($ouvrageAModifier['annee_publication'] ?? '') ?>"
                                placeholder="Ex : 2024"
                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     </div>
@@ -217,6 +286,7 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </label>
 
                         <input type="number" id="nbr_exemplaire" name="nbr_exemplaire"
+                        value="<?= htmlspecialchars($ouvrageAModifier['nbr_exemplaire'] ?? '') ?>"
                                placeholder="Ex : 10"
                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     </div>
@@ -266,12 +336,13 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <!-- Bouton -->
                 <div class="mt-6">
 
-                    <button type="submit" name="ajouter"
-                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-blue-600/20">
-
-                        + Ajouter l'ouvrage
-
-                    </button>
+                   <button type="submit"
+                   class="bg-blue-600 hover:bg-blue-700 shadow-blue-600/20
+                text-white font-semibold px-6 py-3 rounded-xl
+                transition duration-200 shadow-lg flex items-center gap-2"
+        name="<?= $ouvrageAModifier ? 'modifier' : 'ajouter' ?>">
+    <?= $ouvrageAModifier ? 'Modifier l’ouvrage' : 'Ajouter l’ouvrage' ?>
+</button>
 
                 </div>
 
