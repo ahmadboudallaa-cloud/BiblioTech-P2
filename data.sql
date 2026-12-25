@@ -1,9 +1,7 @@
 
-USE bibliotech;
+USE mediatheque;
 
--- =========================================
--- 1. CATEGORIES
--- =========================================
+
 
 INSERT INTO categories (libelle, description) VALUES
 ('Roman', 'Romans classiques et contemporains'),
@@ -13,9 +11,6 @@ INSERT INTO categories (libelle, description) VALUES
 ('Developpement personnel', 'Livres de developpement personnel'),
 ('Economie', 'Economie, gestion et finance');
 
--- =========================================
--- 2. OUVRAGES
--- =========================================
 
 INSERT INTO ouvrages
 (titre, auteur, isbn, annee_publication, nbr_exemplaire)
@@ -33,9 +28,7 @@ VALUES
 ('Pere riche pere pauvre', 'Robert Kiyosaki', '9782892256448', 1997, 5),
 ('L economie pour les nuls', 'Michel Musolino', '9782412043660', 2018, 2);
 
--- =========================================
--- 3. ADHERENTS
--- =========================================
+
 
 INSERT INTO adherents
 (nom, prenom, email, tel, date_inscription, statut)
@@ -49,25 +42,7 @@ VALUES
 ('Chakir', 'Hamza', 'hamza.chakir@example.com', '0678901234', '2026-07-22', 'actif'),
 ('Mansouri', 'Sara', 'sara.mansouri@example.com', '0689012345', '2026-08-30', 'actif');
 
--- =========================================
--- 4. RELATION OUVRAGES - CATEGORIES
--- =========================================
 
-INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
-SELECT o.id, c.id_categorie
-FROM ouvrages o
-JOIN categories c ON
-    (o.titre IN ('Le Petit Prince', 'L Etranger', 'La Peste') AND c.libelle = 'Roman')
-    OR (o.titre IN ('Clean Code', 'JavaScript The Good Parts', 'PHP et MySQL') AND c.libelle = 'Informatique')
-    OR (o.titre = 'Une breve histoire du temps' AND c.libelle = 'Science')
-    OR (o.titre = 'Histoire du Maroc' AND c.libelle = 'Histoire')
-    OR (o.titre IN ('Les 7 habitudes', 'L art de la simplicite') AND c.libelle = 'Developpement personnel')
-    OR (o.titre = 'Pere riche pere pauvre' AND c.libelle = 'Economie')
-    OR (o.titre = 'L economie pour les nuls' AND c.libelle = 'Economie');
-
--- =========================================
--- 5. PRETS
--- =========================================
 
 INSERT INTO prets
 (id_adherent, id_ouvrage, date_sortie, date_retour_prevue, date_retour_reelle)
@@ -84,3 +59,29 @@ VALUES
 (4, 10, '2026-12-15', '2026-12-29', NULL),
 (2, 11, '2026-12-16', '2026-12-30', NULL),
 (8, 12, '2026-12-17', '2026-12-31', NULL);
+INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe)
+VALUES (
+    'Boudallaa',
+    'Ahmed',
+    'admin@gmail.com',
+    '$2a$12$Mfp0cZgM7FMxw..Mi9XjG.zae4T8BpBEvblDba6Xl8CHqu9yzridO'
+);
+
+INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
+VALUES
+(1, 2),
+(2, 2),
+(2, 3),
+(3, 2),
+(3, 6),
+(4, 5),
+(4, 6),
+(5, 5),
+(5, 6),
+(6, 1),
+(7, 4),
+(8, 1),
+(8, 2),
+(9, 6),
+(10, 1),
+(11,3);
