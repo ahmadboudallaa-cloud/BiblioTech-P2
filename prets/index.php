@@ -29,7 +29,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajouter_pret'])) {
 
     $conn->beginTransaction();
 
-    // Diminuer le nombre d'exemplaires
     $sql = "UPDATE ouvrages
             SET nbr_exemplaire = nbr_exemplaire - 1
             WHERE id = ? AND nbr_exemplaire > 0";
@@ -39,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajouter_pret'])) {
 
     if ($stmt->rowCount() > 0) {
 
-        // Ajouter le prêt
         $sql = "INSERT INTO prets
                 (id_ouvrage, id_adherent, date_sortie, date_retour_prevue)
                 VALUES (?, ?, ?, ?)";
@@ -74,7 +72,6 @@ exit;;
 }
 
 
-// NOUVEAU : ENREGISTRER LE RETOUR
 
 if (isset($_POST['confirmer_retour'])) {
 
@@ -82,7 +79,6 @@ if (isset($_POST['confirmer_retour'])) {
 
     $conn->beginTransaction();
 
-    // Récupérer l'ouvrage concerné
     $sql = "SELECT id_ouvrage FROM prets
             WHERE id_pret = ?
             AND date_retour_reelle IS NULL";
@@ -94,7 +90,6 @@ if (isset($_POST['confirmer_retour'])) {
 
     if ($pret) {
 
-        // Enregistrer la date du retour
         $sql = "UPDATE prets
                 SET date_retour_reelle = ?
                 WHERE id_pret = ?";
@@ -102,7 +97,6 @@ if (isset($_POST['confirmer_retour'])) {
         $stmt = $conn->prepare($sql);
         $stmt->execute([date('Y-m-d'), $idPret]);
 
-        // Augmenter le nombre d'exemplaires
         $sql = "UPDATE ouvrages
                 SET nbr_exemplaire = nbr_exemplaire + 1
                 WHERE id = ?";
@@ -124,7 +118,6 @@ $_SESSION['type'] = "success";
     exit;
 }
 
-// SUPPRIMER UN PRÊT
 
 if (isset($_POST['supprimer_pret'])) {
 
@@ -132,7 +125,6 @@ if (isset($_POST['supprimer_pret'])) {
 
     $conn->beginTransaction();
 
-    // Récupérer les informations du prêt
     $sql = "SELECT id_ouvrage, date_retour_reelle
             FROM prets
             WHERE id_pret = ?";
@@ -144,10 +136,8 @@ if (isset($_POST['supprimer_pret'])) {
 
     if ($pret) {
 
-        // Si le prêt n'est pas encore retourné
         if ($pret['date_retour_reelle'] === null) {
 
-            // Augmenter le stock
             $sql = "UPDATE ouvrages
                     SET nbr_exemplaire = nbr_exemplaire + 1
                     WHERE id = ?";
@@ -156,7 +146,6 @@ if (isset($_POST['supprimer_pret'])) {
             $stmt->execute([$pret['id_ouvrage']]);
         }
 
-        // Supprimer le prêt
         $sql = "DELETE FROM prets WHERE id_pret = ?";
 
         $stmt = $conn->prepare($sql);
@@ -175,7 +164,6 @@ exit;
     exit;
 }
 
-// AFFICHER LES PRÊTS
 
 $sql = "SELECT
             prets.id_pret,

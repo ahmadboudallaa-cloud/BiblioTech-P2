@@ -40,7 +40,6 @@ if (isset($_GET['modifier'])) {
 
     $ouvrageAModifier = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Récupérer les catégories de cet ouvrage
     $sql = "SELECT id_categorie
             FROM ouvrage_categorie
             WHERE id_ouvrage = ?";
@@ -150,8 +149,28 @@ exit;
 }
 
 
-$sql = "SELECT * FROM ouvrages";
-$stmt = $conn->query($sql);
+$motRecherche = $_GET['recherche'] ?? '';
+
+if ($motRecherche !== '') {
+
+    $sql = "SELECT * FROM ouvrages
+            WHERE titre LIKE ? OR auteur LIKE ?";
+
+    $stmt = $conn->prepare($sql);
+
+    $recherche = '%' . $motRecherche . '%';
+
+    $stmt->execute([$recherche, $recherche]);
+
+} else {
+
+    $sql = "SELECT * FROM ouvrages";
+
+    $stmt = $conn->prepare($sql);
+    $stmt->execute();
+
+}
+
 $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $message = $_SESSION['message'] ?? '';
@@ -397,6 +416,30 @@ unset($_SESSION['type']);
         </section>
 
 
+
+        <form action="index.php" method="GET" class="mb-6 flex gap-3">
+
+    <input
+        type="text"
+        name="recherche"
+        value="<?= htmlspecialchars($motRecherche) ?>"
+        placeholder="Rechercher par titre ou auteur..."
+        class="flex-1 bg-[#111C30] border border-slate-700 rounded-xl px-4 py-3 text-white"
+    >
+
+    <button
+        type="submit"
+        class="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-xl">
+        Rechercher
+    </button>
+
+    <a href="index.php"
+       class="bg-slate-700 hover:bg-slate-600 px-6 py-3 rounded-xl">
+        Réinitialiser
+    </a>
+
+</form>
+
         <section>
 
             <div class="flex items-center justify-between mb-6">
@@ -423,7 +466,6 @@ unset($_SESSION['type']);
                     <?php foreach ($ouvrages as $ouvrage): ?>
 
                         <?php
-                        // Récupérer les catégories de cet ouvrage
                         $sql = "SELECT c.libelle
                                 FROM categories c
                                 JOIN ouvrage_categorie oc
@@ -539,8 +581,19 @@ unset($_SESSION['type']);
                 <div class="bg-[#111C30] border border-slate-800 rounded-2xl p-10 text-center">
 
                     <p class="text-slate-400">
-                        Aucun ouvrage disponible.
-                    </p>
+
+    <?php if ($motRecherche !== ''): ?>
+
+        Aucun ouvrage trouvé pour :
+        <?= htmlspecialchars($motRecherche) ?>
+
+    <?php else: ?>
+
+        Aucun ouvrage disponible.
+
+    <?php endif; ?>
+
+</p>
 
                 </div>
 
