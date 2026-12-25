@@ -7,6 +7,20 @@ if (!isset($_SESSION['id_utilisateur'])) {
     header('Location: ../index.php');
     exit;
 }
+if (isset($_GET['supprimer'])) {
+
+    $id = $_GET['supprimer'];
+
+    $sql = "DELETE FROM ouvrages WHERE id = ?";
+
+    $stmt = $conn->prepare($sql);
+
+    $stmt->execute([$id]);
+ $_SESSION['message'] = "Ouvrage supprimer avec succès.";
+$_SESSION['type'] = "success";
+    header('Location: index.php');
+    exit;
+}
 
 $sql = "SELECT * FROM categories";
 $stmt = $conn->query($sql);
@@ -25,6 +39,17 @@ if (isset($_GET['modifier'])) {
     $stmt->execute([$id]);
 
     $ouvrageAModifier = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    // Récupérer les catégories de cet ouvrage
+    $sql = "SELECT id_categorie
+            FROM ouvrage_categorie
+            WHERE id_ouvrage = ?";
+
+    $stmt = $conn->prepare($sql);
+
+    $stmt->execute([$id]);
+
+    $categoriesSelectionnees = $stmt->fetchAll(PDO::FETCH_COLUMN);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -74,7 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$id, $idCategorie]);
 
     }
-
+ $_SESSION['message'] = "Ouvrage modifier avec succès.";
+$_SESSION['type'] = "success";
     header("Location: index.php");
     exit;
 
@@ -112,8 +138,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     }
 
-    header("Location: index.php");
-    exit;
+    $_SESSION['message'] = "Ouvrage ajouter avec succès.";
+$_SESSION['type'] = "success";
+
+header("Location: index.php");
+exit;
+   
 }
 
    
@@ -123,6 +153,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sql = "SELECT * FROM ouvrages";
 $stmt = $conn->query($sql);
 $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$message = $_SESSION['message'] ?? '';
+$type = $_SESSION['type'] ?? '';
+
+unset($_SESSION['message']);
+unset($_SESSION['type']);
 
 ?>
 
@@ -212,7 +248,16 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </p>
         </header>
 
+<?php if ($message): ?>
 
+    <div class="mb-6 p-4 rounded-xl
+        <?= $type === 'success' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400' ?>">
+
+        <?= htmlspecialchars($message) ?>
+
+    </div>
+
+<?php endif; ?>
         <!-- Formulaire -->
         <section class="bg-[#111C30] border border-slate-800 rounded-2xl p-7 mb-8">
 
@@ -308,11 +353,12 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <label class="flex items-center gap-3 bg-[#0B1425] border border-slate-700 rounded-xl p-4 cursor-pointer hover:border-blue-500 transition">
 
                                 <input
-                                    type="checkbox"
-                                    name="categories[]"
-                                    value="<?= $categorie['id_categorie'] ?>"
-                                    class="w-4 h-4 accent-blue-600"
-                                >
+    type="checkbox"
+    name="categories[]"
+    value="<?= $categorie['id_categorie'] ?>"
+    <?= in_array($categorie['id_categorie'], $categoriesSelectionnees ?? []) ? 'checked' : '' ?>
+    class="w-4 h-4 accent-blue-600"
+>
 
                                 <span class="text-sm text-slate-300">
                                     <?= htmlspecialchars($categorie['libelle']) ?>
@@ -476,6 +522,11 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <a href="index.php?modifier=<?= $ouvrage['id'] ?>"
    class="bg-yellow-600 text-white px-4 py-2 rounded-lg">
     Modifier
+</a>
+
+<a href="index.php?supprimer=<?= $ouvrage['id'] ?>"
+   onclick="return confirm('Voulez-vous vraiment supprimer cet ouvrage ?')">
+    Supprimer
 </a>
                         </div>
 
