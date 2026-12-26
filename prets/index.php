@@ -2,20 +2,23 @@
 session_start();
 
 require_once "../config/db.php";
-
-if (!isset($_SESSION['id_utilisateur'])) {
+require_once "../config/functions.php";
+try{
+    if (!isset($_SESSION['id_utilisateur'])) {
     header('Location: ../index.php');
     exit;
 }
 
 
 $sql = "SELECT id, titre FROM ouvrages";
-$stmt = $conn->query($sql);
+$stmt = $conn->prepare($sql);
+$stmt->execute();
 $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 $sql = "SELECT id_adherent, nom, prenom FROM adherents";
-$stmt = $conn->query($sql);
+$stmt = $conn->prepare($sql);
+$stmt->execute();
 $adherents = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
@@ -177,7 +180,8 @@ $sql = "SELECT
         INNER JOIN ouvrages ON ouvrages.id = prets.id_ouvrage
         INNER JOIN adherents ON adherents.id_adherent = prets.id_adherent";
 
-$stmt = $conn->query($sql);
+$stmt = $conn->prepare($sql);
+$stmt->execute();
 $prets = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
@@ -186,6 +190,13 @@ $type = $_SESSION['type'] ?? '';
 
 unset($_SESSION['message']);
 unset($_SESSION['type']);
+}catch (PDOException $e) {
+
+    enregistrerErreur($e);
+
+    $message = "Une erreur est survenue. Veuillez réessayer.";
+
+}
 
 
 ?>
@@ -204,6 +215,21 @@ unset($_SESSION['type']);
     <style>
         body {
             font-family: 'Inter', sans-serif;
+            background: #080F1E;
+        }
+
+        input, select, button, a {
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        ::selection {
+            background: #2563EB;
+            color: white;
         }
     </style>
 </head>
@@ -213,38 +239,38 @@ unset($_SESSION['type']);
     <div class="flex h-screen overflow-hidden">
 
         <!-- Sidebar -->
-        <aside class="fixed top-0 left-0 w-64 h-screen bg-[#111C30] border-r border-slate-800 p-6 hidden md:flex flex-col z-50">
+        <aside class="fixed top-0 left-0 w-64 h-screen bg-[#111C30] border-r border-slate-800/80 p-6 hidden md:flex flex-col z-50 shadow-xl shadow-black/10">
 
-            <h1 class="text-2xl font-extrabold mb-10">
+            <h1 class="text-2xl font-extrabold mb-10 tracking-tight">
                 <span class="text-blue-500">Medi</span>Tech
             </h1>
 
-            <p class="text-xs uppercase tracking-widest text-slate-500 mb-4">
+            <p class="text-xs uppercase tracking-widest text-slate-500 mb-4 font-semibold">
                 Menu principal
             </p>
 
             <nav class="space-y-2">
 
-                <a href="../dashboard.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white">
+                <a href="../dashboard.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white transition">
                     <span>⌂</span> Dashboard
                 </a>
 
-                <a href="../ouvrages/index.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white">
+                <a href="../ouvrages/index.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white transition">
                     <span>▤</span> Ouvrages
                 </a>
 
-                <a href="../adherents/index.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white">
+                <a href="../adherents/index.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white transition">
                     <span>♙</span> Adhérents
                 </a>
 
-                <a href="index.php" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-600 text-white font-semibold">
+                <a href="index.php" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-600/10 text-blue-400 border border-blue-500/20 font-semibold transition">
                     <span>⇄</span> Prêts
                 </a>
 
             </nav>
 
-            <div class="mt-auto pt-6 border-t border-slate-800">
-                <a href="../logout.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10">
+            <div class="mt-auto pt-6 border-t border-slate-800/80">
+                <a href="../logout.php" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10 transition">
                     <span>↪</span> Déconnexion
                 </a>
             </div>
@@ -255,21 +281,28 @@ unset($_SESSION['type']);
         <main class="ml-64 w-[calc(100%-16rem)] h-screen overflow-y-auto p-6 md:p-10">
 
             <!-- Formulaire nouveau prêt -->
-            <section class="bg-[#111C30] border border-slate-800 rounded-2xl p-6 mb-8">
+            <section class="bg-[#111C30] border border-slate-800/80 rounded-2xl p-7 mb-8 shadow-lg shadow-black/10">
 
-                <h3 class="text-lg font-semibold mb-5">
-                    Nouveau prêt
-                </h3>
-<?php if ($message): ?>
+                <div class="mb-7">
+                    <h3 class="text-lg font-bold text-white">
+                        Nouveau prêt
+                    </h3>
+                    <p class="text-sm text-slate-400 mt-1">
+                        Enregistrez un nouvel emprunt dans la médiathèque.
+                    </p>
+                </div>
 
-    <div class="mb-6 p-4 rounded-xl
-        <?= $type === 'success' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400' ?>">
+                <?php if ($message): ?>
 
-        <?= htmlspecialchars($message) ?>
+                    <div class="mb-6 p-4 rounded-xl border
+                        <?= $type === 'success' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20' ?>">
 
-    </div>
+                        <?= htmlspecialchars($message) ?>
 
-<?php endif; ?>
+                    </div>
+
+                <?php endif; ?>
+
                 <form action="index.php" method="POST">
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -277,12 +310,12 @@ unset($_SESSION['type']);
                         <!-- Choisir un ouvrage -->
                         <div>
 
-                            <label class="block text-sm text-slate-300 mb-2">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">
                                 Ouvrage
                             </label>
 
                             <select name="id_ouvrage" required
-                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white">
+                                class="w-full bg-[#0B1425] border border-slate-700/80 rounded-xl px-4 py-3 text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
 
                                 <option value="">Choisir un ouvrage</option>
 
@@ -301,12 +334,12 @@ unset($_SESSION['type']);
                         <!-- Choisir un adhérent -->
                         <div>
 
-                            <label class="block text-sm text-slate-300 mb-2">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">
                                 Adhérent
                             </label>
 
                             <select name="id_adherent" required
-                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white">
+                                class="w-full bg-[#0B1425] border border-slate-700/80 rounded-xl px-4 py-3 text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
 
                                 <option value="">Choisir un adhérent</option>
 
@@ -325,22 +358,22 @@ unset($_SESSION['type']);
                         <!-- Date de sortie -->
                         <div>
 
-                            <label class="block text-sm text-slate-300 mb-2">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">
                                 Date de sortie
                             </label>
 
                             <input type="date" name="date_sortie" required
-                                class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white">
+                                class="w-full bg-[#0B1425] border border-slate-700/80 rounded-xl px-4 py-3 text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
 
                         </div>
 
                         <!-- Date de retour prévue -->
                        <div>
-    <label class="block text-sm text-slate-300 mb-2">
+    <label class="block text-sm font-medium text-slate-300 mb-2">
         Durée du prêt
     </label>
 
-    <p class="w-full bg-[#0B1425] border border-slate-700 rounded-xl px-4 py-3 text-white">
+    <p class="w-full bg-[#0B1425] border border-slate-700/80 rounded-xl px-4 py-3 text-white">
         10 jours
     </p>
 </div>
@@ -348,7 +381,7 @@ unset($_SESSION['type']);
                     </div>
 
                     <button type="submit" name="ajouter_pret"
-                        class="mt-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">
+                        class="mt-7 bg-blue-600 hover:bg-blue-500 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-blue-600/20">
 
                         Ajouter le prêt
 
@@ -360,15 +393,15 @@ unset($_SESSION['type']);
 
 
             <!-- Header -->
-            <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+            <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
 
                 <div>
 
-                    <p class="text-blue-400 text-sm font-semibold mb-2">
+                    <p class="text-blue-400 text-sm font-semibold mb-2 tracking-wider">
                         GESTION DE LA MÉDIATHÈQUE
                     </p>
 
-                    <h2 class="text-3xl font-bold">
+                    <h2 class="text-3xl font-extrabold tracking-tight text-white">
                         Liste des prêts
                     </h2>
 
@@ -378,13 +411,13 @@ unset($_SESSION['type']);
 
                 </div>
 
-                <div class="bg-[#111C30] border border-slate-800 rounded-xl px-5 py-3">
+                <div class="bg-[#111C30] border border-slate-800/80 rounded-2xl px-6 py-4 shadow-lg shadow-black/10">
 
                     <span class="text-slate-400 text-sm">
                         Total des prêts
                     </span>
 
-                    <p class="text-2xl font-bold text-blue-400">
+                    <p class="text-2xl font-bold text-blue-400 mt-1">
                         <?= count($prets) ?>
                     </p>
 
@@ -394,11 +427,11 @@ unset($_SESSION['type']);
 
 
             <!-- Liste des prêts -->
-            <section class="bg-[#111C30] border border-slate-800 rounded-2xl overflow-hidden">
+            <section class="bg-[#111C30] border border-slate-800/80 rounded-2xl overflow-hidden shadow-lg shadow-black/10">
 
-                <div class="p-6 border-b border-slate-800">
+                <div class="p-6 border-b border-slate-800/80">
 
-                    <h3 class="text-lg font-semibold">
+                    <h3 class="text-lg font-bold text-white">
                         Tous les prêts
                     </h3>
 
@@ -411,18 +444,18 @@ unset($_SESSION['type']);
 
                 <?php if (count($prets) > 0): ?>
 
-                    <div class="divide-y divide-slate-800">
+                    <div class="divide-y divide-slate-800/80">
 
                         <?php foreach ($prets as $pret): ?>
 
-                            <div class="p-6 hover:bg-[#17243A] transition">
+                            <div class="p-6 hover:bg-[#17243A] transition duration-200">
 
                                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
 
                                     <!-- Informations ouvrage et adhérent -->
                                     <div>
 
-                                        <h3 class="text-lg font-semibold text-white mb-2">
+                                        <h3 class="text-lg font-bold text-white mb-2">
                                             <?= htmlspecialchars($pret['titre']) ?>
                                         </h3>
 
@@ -442,26 +475,26 @@ unset($_SESSION['type']);
                                     <!-- Dates -->
                                     <div class="flex flex-wrap gap-8">
 
-                                        <div>
+                                        <div class="bg-[#0B1425] border border-slate-800 rounded-xl px-4 py-3">
 
                                             <p class="text-xs text-slate-500 mb-1">
                                                 Date de sortie
                                             </p>
 
-                                            <p class="text-sm font-medium text-slate-200">
+                                            <p class="text-sm font-semibold text-slate-200">
                                                 <?= htmlspecialchars($pret['date_sortie']) ?>
                                             </p>
 
                                         </div>
 
 
-                                        <div>
+                                        <div class="bg-[#0B1425] border border-slate-800 rounded-xl px-4 py-3">
 
                                             <p class="text-xs text-slate-500 mb-1">
                                                 Retour prévu
                                             </p>
 
-                                            <p class="text-sm font-medium text-blue-400">
+                                            <p class="text-sm font-semibold text-blue-400">
                                                 <?= htmlspecialchars($pret['date_retour_prevue']) ?>
                                             </p>
 
@@ -473,7 +506,7 @@ unset($_SESSION['type']);
 
 
                                 <!-- Enregistrement du retour -->
-                                <div class="mt-5">
+                                <div class="mt-5 flex flex-wrap items-center gap-3">
 
                                     <?php if ($pret['date_retour_reelle'] === null): ?>
 
@@ -489,7 +522,7 @@ unset($_SESSION['type']);
                                                 type="submit"
                                                 name="confirmer_retour"
                                                 onclick="return confirm('Confirmer le retour de cet ouvrage ?')"
-                                                class="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2 rounded-xl transition">
+                                                class="bg-green-500/10 border border-green-500/20 hover:bg-green-600 text-green-400 hover:text-white font-semibold px-4 py-2.5 rounded-xl transition">
 
                                                 Confirmer le retour
 
@@ -508,7 +541,7 @@ unset($_SESSION['type']);
     <button
         type="submit"
         name="supprimer_pret"
-        class="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-xl"
+        class="bg-red-500/10 border border-red-500/20 hover:bg-red-600 text-red-400 hover:text-white font-semibold px-4 py-2.5 rounded-xl transition"
     >
         Supprimer
     </button>
@@ -517,9 +550,9 @@ unset($_SESSION['type']);
 
                                     <?php else: ?>
 
-                                        <div class="flex items-center gap-2">
+                                        <div class="flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-2.5 rounded-xl">
 
-                                            <span class="text-green-400 font-medium">
+                                            <span class="text-green-400 font-semibold">
                                                 ✓ Ouvrage retourné
                                             </span>
 
@@ -540,7 +573,7 @@ unset($_SESSION['type']);
     <button
         type="submit"
         name="supprimer_pret"
-        class="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-xl"
+        class="bg-red-500/10 border border-red-500/20 hover:bg-red-600 text-red-400 hover:text-white font-semibold px-4 py-2.5 rounded-xl transition"
     >
         Supprimer
     </button>

@@ -1,5 +1,5 @@
 <?php
-
+require_once "../config/functions.php";
 $host = "db";
 $database = "mediatheque";
 $user = "root";
@@ -14,6 +14,7 @@ try{
 
 }catch(PDOException $e){
 
-die("Erreur de connexion" . $e->getMessage());
+    enregistrerErreur($e);
 
+    $message = "Une erreur est survenue. Veuillez réessayer.";
 }

@@ -1,7 +1,10 @@
 <?php
 session_start();
 require_once "../config/db.php";
-if (!isset($_SESSION['id_utilisateur'])) {
+require_once "../config/functions.php";
+
+try{
+    if (!isset($_SESSION['id_utilisateur'])) {
     header('Location: ../index.php'); 
     exit;                          
 }
@@ -25,8 +28,16 @@ exit;
 
 }
 $sql = "SELECT * FROM adherents";
-$stmt = $conn->query($sql);
+$stmt = $conn->prepare($sql);
+$stmt->execute();
 $adherents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}catch (PDOException $e) {
+
+    enregistrerErreur($e);
+
+    $message = "Une erreur est survenue. Veuillez réessayer.";
+
+}
 
 
 ?>
